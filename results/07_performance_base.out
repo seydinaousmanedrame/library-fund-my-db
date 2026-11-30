@@ -1,0 +1,71 @@
+EXPLAIN
+-> Rows fetched before execution  (cost=0..0 rows=1) (actual time=600e-6..700e-6 rows=1 loops=1)
+
+EXPLAIN
+-> Nested loop inner join  (cost=53.6 rows=51) (actual time=0.244..0.602 rows=51 loops=1)
+    -> Nested loop inner join  (cost=35.7 rows=51) (actual time=0.234..0.424 rows=51 loops=1)
+        -> Index lookup on l using idx_loan_reader (reader_id=4321)  (cost=17.9 rows=51) (actual time=0.222..0.235 rows=51 loops=1)
+        -> Single-row index lookup on c using PRIMARY (copy_id=l.copy_id)  (cost=0.252 rows=1) (actual time=0.00338..0.00343 rows=1 loops=51)
+    -> Single-row index lookup on b using PRIMARY (book_id=c.book_id)  (cost=0.252 rows=1) (actual time=0.00317..0.00322 rows=1 loops=51)
+
+EXPLAIN
+-> Nested loop left join  (cost=31866 rows=318464) (actual time=111..111 rows=12 loops=1)
+    -> Nested loop inner join  (cost=7.54 rows=16) (actual time=0.0707..0.14 rows=12 loops=1)
+        -> Nested loop inner join  (cost=5.54 rows=16) (actual time=0.0631..0.0986 rows=12 loops=1)
+            -> Nested loop inner join  (cost=1.54 rows=4) (actual time=0.0287..0.036 rows=2 loops=1)
+                -> Index lookup on o using uq_offering (discipline_id=100), with index condition: (o.academic_year = 2025)  (cost=1.04 rows=4) (actual time=0.0207..0.0231 rows=2 loops=1)
+                -> Single-row index lookup on p using PRIMARY (program_id=o.program_id)  (cost=0.5 rows=1) (actual time=0.0057..0.0057 rows=1 loops=2)
+            -> Filter: (bd.kind = 'main')  (cost=3 rows=4) (actual time=0.0264..0.0299 rows=6 loops=2)
+                -> Index lookup on bd using idx_bd_discipline (discipline_id=100)  (cost=3 rows=8) (actual time=0.0256..0.0283 rows=8 loops=2)
+        -> Single-row index lookup on b using PRIMARY (book_id=bd.book_id)  (cost=0.312 rows=1) (actual time=0.00323..0.00328 rows=1 loops=12)
+    -> Index lookup on cnt using <auto_key0> (book_id=bd.book_id)  (cost=37108..37118 rows=31.1) (actual time=9.23..9.23 rows=1 loops=12)
+        -> Materialize  (cost=37108..37108 rows=19904) (actual time=111..111 rows=20000 loops=1)
+            -> Group aggregate: count(0)  (cost=35118 rows=19904) (actual time=0.0724..86.3 rows=20000 loops=1)
+                -> Filter: (copy.`status` <> 'written_off')  (cost=20167 rows=149509) (actual time=0.0594..71 rows=192002 loops=1)
+                    -> Covering index scan on copy using idx_copy_book_status  (cost=20167 rows=199345) (actual time=0.0579..47.1 rows=200003 loops=1)
+
+EXPLAIN
+-> Aggregate: count(0), sum(((coalesce(cnt.copies,0) / o.student_count) < 0.25))  (cost=3.83e+6 rows=1) (actual time=146..146 rows=1 loops=1)
+    -> Nested loop left join  (cost=1.92e+6 rows=19.1e+6) (actual time=103..144 rows=7200 loops=1)
+        -> Nested loop inner join  (cost=1418 rows=960) (actual time=0.0831..31.7 rows=7200 loops=1)
+            -> Nested loop inner join  (cost=1082 rows=960) (actual time=0.0778..19.6 rows=7200 loops=1)
+                -> Nested loop inner join  (cost=410 rows=240) (actual time=0.0502..3.56 rows=1200 loops=1)
+                    -> Nested loop inner join  (cost=326 rows=240) (actual time=0.0446..2.42 rows=1200 loops=1)
+                        -> Filter: (o.academic_year = 2025)  (cost=242 rows=240) (actual time=0.0378..0.848 rows=1200 loops=1)
+                            -> Table scan on o  (cost=242 rows=2400) (actual time=0.0365..0.619 rows=2400 loops=1)
+                        -> Single-row covering index lookup on p using PRIMARY (program_id=o.program_id)  (cost=0.25 rows=1) (actual time=0.00111..0.00114 rows=1 loops=1200)
+                    -> Single-row covering index lookup on d using PRIMARY (discipline_id=o.discipline_id)  (cost=0.25 rows=1) (actual time=756e-6..787e-6 rows=1 loops=1200)
+                -> Filter: (bd.kind = 'main')  (cost=2 rows=4) (actual time=0.0106..0.0129 rows=6 loops=1200)
+                    -> Index lookup on bd using idx_bd_discipline (discipline_id=o.discipline_id)  (cost=2 rows=8) (actual time=0.0103..0.0118 rows=8 loops=1200)
+            -> Single-row covering index lookup on b using PRIMARY (book_id=bd.book_id)  (cost=0.25 rows=1) (actual time=0.00149..0.00152 rows=1 loops=7200)
+        -> Index lookup on cnt using <auto_key0> (book_id=bd.book_id)  (cost=37108..37116 rows=31.1) (actual time=0.0153..0.0155 rows=1 loops=7200)
+            -> Materialize  (cost=37108..37108 rows=19904) (actual time=103..103 rows=20000 loops=1)
+                -> Group aggregate: count(0)  (cost=35118 rows=19904) (actual time=0.0418..80.9 rows=20000 loops=1)
+                    -> Filter: (copy.`status` <> 'written_off')  (cost=20167 rows=149509) (actual time=0.0353..66.7 rows=192002 loops=1)
+                        -> Covering index scan on copy using idx_copy_book_status  (cost=20167 rows=199345) (actual time=0.0347..44.1 rows=200003 loops=1)
+
+EXPLAIN
+-> Table scan on v_fund_movement  (cost=895..923 rows=2082) (actual time=133..133 rows=11 loops=1)
+    -> Materialize  (cost=895..895 rows=2082) (actual time=133..133 rows=11 loops=1)
+        -> Table scan on yr  (cost=658..687 rows=2082) (actual time=0.615..0.618 rows=11 loops=1)
+            -> Materialize union CTE years with deduplication  (cost=658..658 rows=2082) (actual time=0.615..0.615 rows=11 loops=1)
+                -> Table scan on <temporary>  (cost=402..430 rows=2001) (actual time=0.563..0.564 rows=11 loops=1)
+                    -> Temporary table with deduplication  (cost=402..402 rows=2001) (actual time=0.561..0.561 rows=11 loops=1)
+                        -> Covering index scan on receipt using idx_receipt_date  (cost=202 rows=2001) (actual time=0.0242..0.286 rows=2001 loops=1)
+                -> Table scan on <temporary>  (cost=16.5..20 rows=81) (actual time=0.0424..0.0432 rows=8 loops=1)
+                    -> Temporary table with deduplication  (cost=16.5..16.5 rows=81) (actual time=0.0421..0.0421 rows=8 loops=1)
+                        -> Filter: (writeoff_act.`status` = 'approved')  (cost=8.37 rows=81) (actual time=0.0081..0.0278 rows=81 loops=1)
+                            -> Covering index lookup on writeoff_act using idx_act_status_date (status='approved')  (cost=8.37 rows=81) (actual time=0.0074..0.0182 rows=81 loops=1)
+
+EXPLAIN
+-> Aggregate: count(0)  (cost=61562 rows=1) (actual time=209..209 rows=1 loops=1)
+    -> Nested loop inner join  (cost=59862 rows=17004) (actual time=164..208 rows=8400 loops=1)
+        -> Nested loop inner join  (cost=53910 rows=17004) (actual time=164..189 rows=8400 loops=1)
+            -> Filter: ((l.return_date is null) and (l.due_date < <cache>(curdate())))  (cost=47959 rows=17004) (actual time=164..169 rows=8400 loops=1)
+                -> Table scan on l  (cost=47959 rows=510157) (actual time=0.899..136 rows=510001 loops=1)
+            -> Single-row index lookup on c using PRIMARY (copy_id=l.copy_id)  (cost=0.25 rows=1) (actual time=0.00209..0.00213 rows=1 loops=8400)
+        -> Single-row covering index lookup on b using PRIMARY (book_id=c.book_id)  (cost=0.25 rows=1) (actual time=0.00211..0.00215 rows=1 loops=8400)
+
+
+-- runs (ms): [[0.0006, 0.37, 81.8, 161.0, 137.0, 189.0], [0.0006, 0.644, 80.7, 131.0, 105.0, 157.0], [0.0007, 0.602, 111.0, 146.0, 133.0, 209.0]]
+-- median (ms): [0.0006, 0.602, 81.8, 146.0, 133.0, 189.0]

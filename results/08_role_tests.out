@@ -1,0 +1,10 @@
+﻿Р1	app_dep	ожидается: отказ	факт: отказ	OK	ERROR 1142 (42000) at line 1: SELECT command denied to user 'app_dep'@'localhost' for table 'reader'
+Р2	app_dep	ожидается: успех	факт: успех	OK	7200
+Р3	app_dep	ожидается: отказ	факт: отказ	OK	ERROR 1142 (42000) at line 1: SELECT command denied to user 'app_dep'@'localhost' for table 'loan'
+Р4	app_reader	ожидается: отказ	факт: отказ	OK	ERROR 1142 (42000) at line 1: SELECT command denied to user 'app_reader'@'localhost' for table 'loan'
+Р5	app_reader	ожидается: успех	факт: успех	OK	00070003	Издание 13758	2026-10-01	2026-10-15	NULL
+Р6	app_reader	ожидается: успех	факт: успех	OK	20000
+Р7	app_lib	ожидается: отказ	факт: отказ	OK	ERROR 1142 (42000) at line 1: UPDATE command denied to user 'app_lib'@'localhost' for table 'copy'
+Р8	app_lib	ожидается: отказ	факт: отказ	OK	ERROR 1370 (42000) at line 1: execute command denied to user 'app_lib'@'localhost' for routine 'library_fund.approve_writeoff'
+Р9	app_acq	ожидается: отказ	факт: отказ	OK	ERROR 1142 (42000) at line 1: SELECT command denied to user 'app_acq'@'localhost' for table 'reader'
+Р10	app_admin	ожидается: отказ	факт: отказ	OK	ERROR 1142 (42000) at line 1: DELETE command denied to user 'app_admin'@'localhost' for table 'audit_log'
